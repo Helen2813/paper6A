@@ -27,7 +27,13 @@ def threshold(days, event, leader, rival, horizon, *, margin=0., loss=False, sam
         raise ValueError("expected four equal finite numeric vectors, length 2..2000")
     if not np.isin(e,[0,1]).all() or (x<0).any() or (x>9999999).any() or (x!=np.floor(x)).any():
         raise ValueError("expected nonnegative integer days <=9999999 and binary events")
-    if any((np.abs(y.astype(float))>2**53).any() for y in (a,b)):
+    # Inspect original integer elements. NumPy promotion of a mixed sequence
+    # or conversion to float64 can round 2**53 + 1 down to 2**53.
+    for original in (leader, rival):
+        for value in np.asarray(original, dtype=object).flat:
+            if isinstance(value, (int, np.integer)) and abs(int(value)) > 2**53:
+                raise ValueError("rescale extreme scores first")
+    if any((np.abs(y)>2**53).any() for y in (a,b) if y.dtype.kind == 'f'):
         raise ValueError("rescale extreme scores first")
     e=e.astype(bool); h=int(horizon)+1
     t=x.astype(int)+(e if same_day else 1)

@@ -1,8 +1,10 @@
 # JointC84 · Paired survival concordance under incomplete follow-up
 
-Research release candidate 0.1.0rc2. Given two fixed risk scores on the same people, how many unobserved events by a chosen day could change their ranking? A completion uses the same event dates for both scores. The answers describe the realised test set. They are neither population confidence statements nor probabilities of a ranking error.
+Research release candidate 0.1.0rc3. Given two fixed risk scores on the same people, how many unobserved events by a chosen day could change their ranking? A completion uses the same event dates for both scores. The answers describe the realised test set. They are neither population confidence statements nor probabilities of a ranking error.
 
 **Replay status.** Offline checks, Rotterdam and the study team's independent ACTG implementation were reproduced on Linux. The TCGA replay passed on Linux using the original nine expression hashes. The RC1 analysis code and local-input launcher reproduced the expected tables. RC2 changes the download path and release metadata only. Its pinned downloader was checked separately on all nine files. See REPLAY.md. See RIGHTS.md before distributing or using data. Source licence approval is pending.
+
+**RC3 scope.** Local candidate tag v0.1.0rc3. This release applies the A86 score-range guard to the public threshold API, adds boundary tests and documents the original expression inputs. Study kernels, model definitions, reference outputs and the RC2 downloader are unchanged. No new clinical calculation or release of patient data accompanies RC3. The previous full Linux replay was performed with RC1. The tag records an internal build and carries no software licence grant or public release approval.
 
 ## Quick start
 
@@ -13,6 +15,8 @@ Tested on Linux x86-64, Python 3.12.16, g++ 14.2, Bash, curl and GNU coreutils. 
     python -m pip install -r requirements.txt
     python -m pip install .
     python tests/api.py
+    python tests/test_score_range.py
+    python tests/test_inputs.py
     bash run.sh check
 
 For an offline build with dependencies and setuptools 84.2.1 already installed, use python -m pip install --no-deps --no-build-isolation . instead. The wheel includes the basic paired threshold solver only. Run the study scripts from the source folder. The wheel requires NumPy. Full replay also needs the packages pinned in requirements.txt. Do not use optimized Python.
@@ -34,6 +38,8 @@ For margin in {0, 0.01, 0.02} the default crossing requires rival minus leader s
 - witness_days is a hypothetical completion in input order. Keep it private. witness_delta is rival minus leader on that completion. For exact or bracket it witnesses the upper endpoint. No witness is returned for an excluded crossing.
 - Limits for the API are 2–2,000 subjects, at most 500 eligible exits, horizon 0–3,999, recorded days up to 9,999,999. Use finite, reasonably scaled scores. The subset search has exponential worst-case cost. The additional fixed-subset calendar solver is a study-specific refinement.
 
+Scores are used as binary64 numbers. Larger input magnitudes than 2^53 are rejected before conversion, including integer items in mixed Python sequences. Converting a number such as 2^53+1 to binary64 before the call can silently change the input and cannot be detected afterwards. Supply ordinary, sensibly scaled scores. An absolute 1e-8 tolerance remains in effect and can matter after rescaling.
+
 ## Reproduce the analyses
 
 Each mode builds native code in a fresh private directory printed at launch. Keep the working directory outside this repository. The launcher compares computed tables with saved aggregates by bytes. It stops on a mismatch. The original software stack and numerical libraries can affect floating-point results. Run on a host authorised for these data. No participant files are included. Do not upload the temporary directory or local downloads. Remove temporary output after checking the run.
@@ -50,13 +56,12 @@ Set DATA_DIR to an absolute local directory containing rotterdam.csv, speff2tria
 
 ## TCGA expression inputs
 
-The commands below fetch the nine files automatically. For manual recovery use the nine PanCancer Atlas 2018 studies at https://www.cbioportal.org/datasets. For each study named CODE_tcga_pan_can_atlas_2018 obtain the original data_mrna_seq_v2_rsem.txt and save it unchanged as CODE.tsv using lowercase codes. No reformatting. Expected hashes are in a71/locked/inputs.sha256. The TCGA-CDR workbook source is in a71/locked/sources.txt. Run:
+[TCGA_INPUTS.csv](TCGA_INPUTS.csv) lists all nine original study IDs, filenames, SHA-256 digests and pinned URLs. The authoritative lock is [a71/locked/inputs.sha256](a71/locked/inputs.sha256). Both the downloader and the default launcher use the [inodb Datahub mirror at commit 0cc9138746c08b304f8dac92c31983e0ef44af1d](https://github.com/inodb/datahub/tree/0cc9138746c08b304f8dac92c31983e0ef44af1d). Only data files are fetched. The original Datahub endpoint failed during the audit. The historical a71/src/fetch.sh is retained for provenance and is no longer invoked.
 
-    export TCGA_DIR="$HOME/jointc-inputs"
-    python3 verify_inputs.py "$TCGA_DIR" --fetch
-    bash run.sh tcga
+    export TCGA_DIR="$HOME/jointc-inputs/expression"
+    python3 verify_inputs.py "$TCGA_DIR" --fetch && bash run.sh tcga
 
-The verifier and default launcher retrieve missing matrices from the public inodb/datahub fork, commit 0cc9138746c08b304f8dac92c31983e0ef44af1d. Only data files are fetched. The original Datahub endpoint failed during the audit. The historical a71/src/fetch.sh is retained for provenance and is no longer invoked. Omit --fetch for a local-only check. It never replaces an existing file. Only MATCH for all nine permits a pinned replay. Do not regenerate hashes to accommodate source drift. Input downloads and outputs belong outside the public repository.
+**If the mirror is unavailable**, recover unchanged original files from an authorised verified local copy or request the historical studies from the [cBioPortal catalogue](https://www.cbioportal.org/datasets). See [TCGA_RECOVERY.md](TCGA_RECOVERY.md) for a fully local replay, the additional inputs, and the expected hash of the source manifest. Omit --fetch for a local-only check. Verify all nine files and keep the originals outside the repository. Only nine MATCH entries allow a pinned replay. Never change a historical hash to accommodate a newer dataset.
 
 ## Evidence map
 
