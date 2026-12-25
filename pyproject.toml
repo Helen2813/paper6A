@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jointc84"
+version = "0.1.0rc2"
+description = "Shared-calendar sensitivity of paired truncated concordance on integer days"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.26,<3"]
+
+[tool.setuptools]
+packages = ["jointc84"]
+package-dir = {"" = "python"}

@@ -1,0 +1,9 @@
+day,denominator,censored,observed_deaths,expected_hidden
+365,right,7,10,0.068525
+365,left,7,10,0.069897
+730,right,17,43,0.594016
+730,left,17,43,0.59677
+1095,right,34,91,2.266641
+1095,left,34,91,2.270685
+1825,right,114,164,9.977915
+1825,left,114,164,10.001953

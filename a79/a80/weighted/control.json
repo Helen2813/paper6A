@@ -1,0 +1,14 @@
+{
+  "bad_inputs": 12,
+  "calendar_triples": 29295,
+  "event_ties": 3824,
+  "exact_count_tests": 112380,
+  "examples": 2,
+  "exhaustive_histories": 27,
+  "loose": 13,
+  "random_histories": 450,
+  "score_ties": 14271,
+  "score_triples": 14276,
+  "status": "PASS",
+  "swap_checks": 2260
+}

@@ -1,0 +1,81 @@
+  // After computing M0 and g as in direct.cpp. Each i has slack
+  // loss[i][b]=best[i]-g[i][b]. Pay for tighter interaction ceilings
+  // using this slack; retain a nonnegative remainder for every date.
+  Mat loss=g;
+  for(int i=0;i<m;i++)for(int d=rel[i];d<=Q;d++)loss[i][d]=best[i]-g[i][d];
+  vector<pair<int,int>> edges;
+  for(int i=0;i<m;i++)for(int j=0;j<i;j++)edges.emplace_back(i,j);
+  auto priority=[&](pair<int,int> e){
+   int i=e.first,j=e.second;
+   return make_pair(W[i][j]!=0,(mode%2?best[i]+best[j]:min(best[i],best[j])));
+  };
+  stable_sort(edges.begin(),edges.end(),[&](auto u,auto v){return priority(u)>priority(v);});
+  V x(Q+1),y(Q+1);
+  auto sends=[&](int i,int j,const V& l,V& v){
+   int w=W[i][j],p=-1000000000;
+   for(int a=rel[i];a<=Q;a++){
+    v[a]=p;
+    if(a>=rel[j])v[a]=max(v[a],tie-l[a]);
+    if(a>=rel[j])p=max(p,-w-l[a]);
+   }
+   // If j could have been strictly earlier than i's first day, initialise.
+   if(rel[j]<rel[i]){
+    int z=-w-*min_element(l.begin()+rel[j],l.begin()+rel[i]);
+    for(int a=rel[i];a<=Q;a++)v[a]=max(v[a],z);
+   }
+   p=-1000000000;
+   for(int a=Q;a>=rel[i];a--){v[a]=max(v[a],p);if(a>=rel[j])p=max(p,w-l[a]);}
+  };
+  for(auto uv:edges){
+   int i=uv.first,j=uv.second;
+   bool rev=(mode/2==1?W[i][j]>0:mode/2==2?W[i][j]<0:best[i]>best[j]);
+   if(rev)swap(i,j);
+   sends(i,j,loss[j],x);
+   int z=-1000000000;
+   for(int d=rel[i];d<=Q;d++)z=max(z,x[d]-loss[i][d]);
+   if(z>=Z[i][j])continue;
+   Z[i][j]=Z[j][i]=z;
+   for(int d=rel[i];d<=Q;d++){
+    x[d]=max(0,x[d]-z);loss[i][d]-=x[d];assert(loss[i][d]>=0);
+   }
+   sends(j,i,x,y);
+   for(int d=rel[j];d<=Q;d++){
+    int b=max(0,y[d]-z);loss[j][d]-=b;assert(loss[j][d]>=0);
+   }
+  }
+  // Search the resulting date-independent upper problem for exactly k vertices.
+  V gain=best;
+  int vis=0;
+  ll hi=INT64_MIN;
+  function<bool(int,int,ll)> walk=[&](int from,int r,ll fixed){
+   if(++vis>limit)return false;
+   if(!r){hi=max(hi,fixed);return fixed<cut;}
+   int n=m-from;
+   V a(n);for(int j=0;j<n;j++)a[j]=gain[ord[from+j]];
+   if(r<n)nth_element(a.begin(),a.begin()+r,a.end(),greater<int>());
+   ll b=fixed+accumulate(a.begin(),a.begin()+r,ll(0))+ll(100)*r*(r-1);
+   if(b<cut || r==1){hi=max(hi,b);return b<cut;}
+   V z(n-1);
+   int idx=from,peak=-1000000000;
+   for(int ii=from;ii<m;ii++){
+    int i=ord[ii],kk=0;
+    for(int jj=from;jj<m;jj++)if(jj!=ii)z[kk++]=Z[i][ord[jj]];
+    if(r<n)nth_element(z.begin(),z.begin()+r-1,z.end(),greater<int>());
+    int val=2*gain[i]+accumulate(z.begin(),z.begin()+r-1,0);
+    a[ii-from]=val;
+    if(val>peak){idx=ii;peak=val;}
+   }
+   if(r<n)nth_element(a.begin(),a.begin()+r,a.end(),greater<int>());
+   b=fixed+floor2(accumulate(a.begin(),a.begin()+r,ll(0)));
+   if(b<cut || r==n){hi=max(hi,b);return b<cut;}
+   swap(ord[idx],ord[from]);int i=ord[from];
+   for(int j=from+1;j<m;j++)gain[ord[j]]+=Z[i][ord[j]];
+   bool ok=walk(from+1,r-1,fixed+gain[i]);
+   for(int j=from+1;j<m;j++)gain[ord[j]]-=Z[i][ord[j]];
+   if(ok)ok=walk(from+1,r,fixed);
+   swap(ord[idx],ord[from]);return ok;
+  };
+  bool yes=walk(0,k,start(k));
+  answer[0]=yes?hi:INT64_MAX;answer[1]=vis;answer[2]=vis>limit;
+  return m;
+}

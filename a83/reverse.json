@@ -1,0 +1,13 @@
+{
+  "reverse_max": -60,
+  "transitions": 5048110,
+  "forward": {
+    "dual_upper": 27,
+    "remaining_dates": 1379,
+    "max_active": 13,
+    "retained_max": -60,
+    "excluded": true,
+    "transitions": 5048110,
+    "max_states": 8192
+  }
+}

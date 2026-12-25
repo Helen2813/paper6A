@@ -1,0 +1,254 @@
+[
+  {
+    "later": 0,
+    "q": 365,
+    "pair": "P-D",
+    "joint_max": 3145,
+    "separate_example": -0.20912748321915808,
+    "separator": null,
+    "both": [
+      -3111,
+      807
+    ]
+  },
+  {
+    "later": 0,
+    "q": 365,
+    "pair": "R-D",
+    "joint_max": 2466,
+    "separate_example": -0.1760677051719698,
+    "separator": null,
+    "both": [
+      -2432,
+      1205
+    ]
+  },
+  {
+    "later": 0,
+    "q": 365,
+    "pair": "R-P",
+    "joint_max": -205,
+    "separate_example": -0.1795390671830125,
+    "separator": null,
+    "both": null
+  },
+  {
+    "later": 0,
+    "q": 730,
+    "pair": "P-D",
+    "joint_max": -724,
+    "separate_example": -0.03553912637549883,
+    "separator": null,
+    "both": null
+  },
+  {
+    "later": 0,
+    "q": 730,
+    "pair": "R-D",
+    "joint_max": -2839,
+    "separate_example": -0.003113142171831007,
+    "separator": null,
+    "both": null
+  },
+  {
+    "later": 0,
+    "q": 730,
+    "pair": "R-P",
+    "joint_max": -1092,
+    "separate_example": -0.0829144120902171,
+    "separator": null,
+    "both": null
+  },
+  {
+    "later": 0,
+    "q": 1095,
+    "pair": "P-D",
+    "joint_max": -13284,
+    "separate_example": 0.05089321571830274,
+    "separator": [
+      -10399,
+      -26809
+    ],
+    "both": null
+  },
+  {
+    "later": 0,
+    "q": 1095,
+    "pair": "R-D",
+    "joint_max": -16115,
+    "separate_example": 0.07416354799876035,
+    "separator": [
+      -10399,
+      -44132
+    ],
+    "both": null
+  },
+  {
+    "later": 0,
+    "q": 1095,
+    "pair": "R-P",
+    "joint_max": -1236,
+    "separate_example": -0.07172124178091155,
+    "separator": null,
+    "both": null
+  },
+  {
+    "later": 0,
+    "q": 1825,
+    "pair": "P-D",
+    "joint_max": -13305,
+    "separate_example": -0.00854869977566064,
+    "separator": null,
+    "both": null
+  },
+  {
+    "later": 0,
+    "q": 1825,
+    "pair": "R-D",
+    "joint_max": -17204,
+    "separate_example": 0.006576810981279713,
+    "separator": [
+      -3162,
+      -2121
+    ],
+    "both": null
+  },
+  {
+    "later": 0,
+    "q": 1825,
+    "pair": "R-P",
+    "joint_max": 9024,
+    "separate_example": -0.12676810224847268,
+    "separator": null,
+    "both": [
+      -245,
+      8218
+    ]
+  },
+  {
+    "later": 1,
+    "q": 365,
+    "pair": "P-D",
+    "joint_max": 3145,
+    "separate_example": -0.20909304647575122,
+    "separator": null,
+    "both": [
+      -3111,
+      807
+    ]
+  },
+  {
+    "later": 1,
+    "q": 365,
+    "pair": "R-D",
+    "joint_max": 2466,
+    "separate_example": -0.1760363512127896,
+    "separator": null,
+    "both": [
+      -2432,
+      1205
+    ]
+  },
+  {
+    "later": 1,
+    "q": 365,
+    "pair": "R-P",
+    "joint_max": -205,
+    "separate_example": -0.1795077132238323,
+    "separator": null,
+    "both": null
+  },
+  {
+    "later": 1,
+    "q": 730,
+    "pair": "P-D",
+    "joint_max": -724,
+    "separate_example": -0.03551019858416138,
+    "separator": null,
+    "both": null
+  },
+  {
+    "later": 1,
+    "q": 730,
+    "pair": "R-D",
+    "joint_max": -2839,
+    "separate_example": -0.003111103731284315,
+    "separator": null,
+    "both": null
+  },
+  {
+    "later": 1,
+    "q": 730,
+    "pair": "R-P",
+    "joint_max": -1092,
+    "separate_example": -0.08293133824396515,
+    "separator": null,
+    "both": null
+  },
+  {
+    "later": 1,
+    "q": 1095,
+    "pair": "P-D",
+    "joint_max": -13286,
+    "separate_example": 0.05093134295073909,
+    "separator": [
+      -10411,
+      -26815
+    ],
+    "both": null
+  },
+  {
+    "later": 1,
+    "q": 1095,
+    "pair": "R-D",
+    "joint_max": -16119,
+    "separate_example": 0.07418837885960694,
+    "separator": [
+      -10411,
+      -44138
+    ],
+    "both": null
+  },
+  {
+    "later": 1,
+    "q": 1095,
+    "pair": "R-P",
+    "joint_max": -1238,
+    "separate_example": -0.07170184967919868,
+    "separator": null,
+    "both": null
+  },
+  {
+    "later": 1,
+    "q": 1825,
+    "pair": "P-D",
+    "joint_max": -13316,
+    "separate_example": -0.008500400145010634,
+    "separator": null,
+    "both": null
+  },
+  {
+    "later": 1,
+    "q": 1825,
+    "pair": "R-D",
+    "joint_max": -17221,
+    "separate_example": 0.006621736932347244,
+    "separator": [
+      -3254,
+      -2133
+    ],
+    "both": null
+  },
+  {
+    "later": 1,
+    "q": 1825,
+    "pair": "R-P",
+    "joint_max": 9022,
+    "separate_example": -0.1267397726737861,
+    "separator": null,
+    "both": [
+      -241,
+      8216
+    ]
+  }
+]

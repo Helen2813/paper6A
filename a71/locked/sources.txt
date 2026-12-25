@@ -1,0 +1,8 @@
+PMC published workbook (not the GDC mirror)
+https://pmc-oa-opendata.s3.amazonaws.com/PMC6066282.1/NIHMS978596-supplement-1.xlsx
+The CDR file is named blinded.xlsx in the private staging area. Hash in cdr.sha.
+https://doi.org/10.1016/j.cell.2018.02.052
+https://gdc.cancer.gov/about-data/publications/PanCan-Clinical-2018
+https://gdc.cancer.gov/resources-tcga-users/tcga-code-tables/tissue-source-site-codes
+A67 exact label codebook at org.csv. Matrices from cBioPortal datahub via fetch.sh. Raw profiles from earlier A52 previously audited.
+https://doi.org/10.1002/sim.4154

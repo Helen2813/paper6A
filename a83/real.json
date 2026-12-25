@@ -1,0 +1,14 @@
+{
+  "stats": {
+    "smaller_counts": 15504,
+    "rows": 1728,
+    "finite": 1489,
+    "require_tightening": 87
+  },
+  "remaining": [
+    [
+      113,
+      40
+    ]
+  ]
+}

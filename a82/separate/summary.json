@@ -1,0 +1,28 @@
+{
+  "technical": {
+    "cases": 1600,
+    "calendars": 97307,
+    "signed_counts": 8914,
+    "ordered_score_ties": 8138
+  },
+  "rotterdam": [
+    {
+      "clock": "same",
+      "D_max_upper": "160481/267948",
+      "R_min_lower": "20639/34310",
+      "D_upper": 0.5989259109976562,
+      "R_lower": 0.601544739143107,
+      "gap_lower_fraction": "12037831/4596647940",
+      "gap_lower": 0.002618828145450704
+    },
+    {
+      "clock": "later",
+      "D_max_upper": "1981/3308",
+      "R_min_lower": "82557/137240",
+      "D_upper": 0.598851269649335,
+      "R_lower": 0.601552025648499,
+      "gap_lower_fraction": "306529/113497480",
+      "gap_lower": 0.0027007559991640345
+    }
+  ]
+}

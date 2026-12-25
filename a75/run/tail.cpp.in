@@ -1,0 +1,64 @@
+ // Exact integer bounds at every smaller count. Gradually tighten the A72C subset bound.
+ // fast candidate days for the fixed-set LOCAL bound. Below Q, conditional
+ // neighbour contributions are nondecreasing as a function of the assigned day.
+ vector<vec> days(m);
+ vec order(m);iota(order.begin(),order.end(),0);
+ stable_sort(order.begin(),order.end(),[&](int i,int j){return best[i]>best[j];});
+ for(int i:order){
+  days[i].push_back(Q);int v=-1000000000;
+  for(int d=Q-1;d>=start[i];--d)if(unary[i][d]>v){
+   v=unary[i][d];days[i].push_back(d);
+  }
+ }
+ vec selected;
+ auto selupper=[&](ll coarse){
+  // Upper bound for all already selected subjects (no base).
+  ll bound=coarse;
+  for(int alpha:{0,1,2}){
+   ll sum=0;
+   for(int i:selected){
+    int out=0;for(int j:selected)out+=max(0,w[i][j]);
+    int top=-1000000000;
+    for(int d:days[i]){
+     int score=2*unary[i][d]+alpha*out*(d<Q);
+     if(alpha!=2) for(int j:selected)if(w[i][j]<0)
+      score+=(2-alpha)*(-w[i][j])*((d>start[j])-(d<start[j]));
+     top=max(top,score);
+    }
+    sum+=top;
+   }
+   bound=min(bound,(sum-(sum<0))/2);
+  }
+  return bound;
+ };
+ int totalvis=0,lo=hit;vec gain=best;
+ for(int k=1;k<hit;k++){
+  ll simple=base+k*(k-1);for(int j=0;j<k;j++)simple+=best[order[j]];
+  if(simple<=0)continue;
+  int visits=0;
+  // Every node is a partition by inclusion/exclusion. On a limit or an
+  // unexcluded leaf, report NOT CERTIFIED, never "no reversal".
+  function<bool(int,int,ll)> ruleout=[&](int from,int r,ll fixed){
+   if(++visits>budget)return false;
+   if(r>m-from)return true;
+   if(r==0)return base+fixed<=0 || base+selupper(fixed)<=0;
+   vec top; top.reserve(m-from);
+   for(int z=from;z<m;z++)top.push_back(gain[order[z]]);
+   if((int)top.size()>r)nth_element(top.begin(),top.begin()+r,top.end(),greater<int>());
+   ll rest=accumulate(top.begin(),top.begin()+r,ll(r)*(r-1));
+   if(base+fixed+rest<=0)return true;
+   if(selected.size()>1 && base+selupper(fixed)+rest<=0)return true;
+   int i=order[from]; selected.push_back(i);
+   for(int j=from+1;j<m;j++)gain[order[j]]+=abs(w[i][order[j]]);
+   bool ok=ruleout(from+1,r-1,fixed+gain[i]);
+   for(int j=from+1;j<m;j++)gain[order[j]]-=abs(w[i][order[j]]);
+   selected.pop_back();
+   if(!ok)return false;
+   return r==m-from || ruleout(from+1,r,fixed);
+  };
+  bool out=ruleout(0,k,0);totalvis+=visits;
+  if(!out){lo=k;info[3]=int(visits>budget);break;}
+ }
+ info[0]=lo;info[1]=hit;info[2]=totalvis;
+ return m;
+}

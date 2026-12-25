@@ -1,0 +1,10 @@
+{
+  "bracket": 0,
+  "branch": 618,
+  "cap_test": 618,
+  "cases": 1800,
+  "direct_cases": 539,
+  "direct_schedules": 51330,
+  "directions": 3600,
+  "reference_directions": 400
+}

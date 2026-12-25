@@ -1,0 +1,10 @@
+{
+  "cases": 988,
+  "calendars": 39966,
+  "zero_count": 407,
+  "checked_bounds_and_schedules": 28830,
+  "loose": 5958,
+  "missed_max": 11,
+  "inexact_first": 0,
+  "first_checks": 9880
+}
