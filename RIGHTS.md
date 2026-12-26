@@ -1,6 +1,6 @@
 # Rights and provenance
 
-Release candidate. No new open-source grant has been made for the project code. Rights-holder approval of a software licence is pending. Third-party data, dependencies and cited work retain their respective terms. This repository distributes neither third-party package source archives nor individual patient records. Consult the data providers before obtaining or redistributing inputs or derived databases.
+The original project software is released under the [MIT License](LICENSE) in a88-r01. The earlier v0.1.0rc3 tag is retained as a historical reproduction target. Older notes describing a pending licence record the status at that time. The MIT grant covers project software and its associated documentation. Separate terms apply to research data. Third-party data, dependencies and cited work retain their respective terms. This repository distributes neither third-party package source archives nor individual patient records. Consult the data providers before obtaining or redistributing inputs or derived databases.
 
 ## Research inputs
 

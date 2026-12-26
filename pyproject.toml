@@ -1,8 +1,9 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
+license = "MIT"
 name = "jointc84"
 version = "0.1.0rc3"
 description = "Shared-calendar sensitivity of paired truncated concordance on integer days"

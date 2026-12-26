@@ -1,0 +1,11 @@
+{
+  "matrix": "d21a7b24c6d7a125ca2d6c732349cad3716a3c37f4f9e5bdb4ca82d452226c79",
+  "rot": {
+    "pair_order_and_ties": "c73f23eee1666008eb832aace6431abd3439c29f00060f4af418dbaf72383954",
+    "rounded_scores": "aebd6f53edd37f00371413a6d3d216c72c51049d14ab022fe9a4919d2533073a"
+  },
+  "tcga": {
+    "pair_order_and_ties": "bd59e9a8d72861bac3d97a3978ce644913fb470894182851d00234e81199f239",
+    "rounded_scores": "8dc2213d348ce046a50153b0e1bdd4dd7809085f23191ec91712910b3ee5de66"
+  }
+}

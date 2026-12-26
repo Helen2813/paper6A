@@ -2,9 +2,17 @@
 
 Research release candidate 0.1.0rc3. Given two fixed risk scores on the same people, how many unobserved events by a chosen day could change their ranking? A completion uses the same event dates for both scores. The answers describe the realised test set. They are neither population confidence statements nor probabilities of a ranking error.
 
-**Replay status.** Offline checks, Rotterdam and the study team's independent ACTG implementation were reproduced on Linux. The TCGA replay passed on Linux using the original nine expression hashes. The RC1 analysis code and local-input launcher reproduced the expected tables. RC2 changes the download path and release metadata only. Its pinned downloader was checked separately on all nine files. See REPLAY.md. See RIGHTS.md before distributing or using data. Source licence approval is pending.
+**Study release a88-r01** · [MIT software license](LICENSE) · [Data rights and attribution](RIGHTS.md) · [Reproduction guide](a88/README.md)
 
-**RC3 scope.** Local candidate tag v0.1.0rc3. This release applies the A86 score-range guard to the public threshold API, adds boundary tests and documents the original expression inputs. Study kernels, model definitions, reference outputs and the RC2 downloader are unchanged. No new clinical calculation or release of patient data accompanies RC3. The previous full Linux replay was performed with RC1. The tag records an internal build and carries no software licence grant or public release approval.
+The A88 replay on Linux reproduced the original RC3 reference set byte for byte, including all 37 CSV tables. See [REPLAY.md](REPLAY.md). This repository contains study code, checks, scripts for figures, aggregate results and pinned input manifests. Individual participant data are obtained separately. The RC3 study sources, inputs, scoring rules and reference outputs are unchanged. The original internal tag v0.1.0rc3 identifies the computational baseline. The a88-r01 tag adds the software license and audit tools. A87 Rotterdam intervals are a post hoc analysis on fixed predictions.
+
+## Full replay with checkpoints
+
+From a full clone with both tags, read the data terms above, then run
+
+    python3 a88/start.py
+
+Repeat the command to resume. The script downloads and verifies 12 inputs and uses private storage outside the checkout. Allow 5 GB. For synthetic tests only, use python3 a88/start.py --offline. The Python environment is installed on first launch. See [the guide](a88/README.md) for macOS prerequisites, diagnostics and an offline input cache.
 
 ## Quick start
 

@@ -1,0 +1,10 @@
+{
+  "seed_text": "P6_A87_R01|rotterdam|paired|1999",
+  "seed_protocol": "SHA256 UTF-8, unsigned big endian, PCG64",
+  "estimator": "A71 square-left IPCW",
+  "score_sha256": "96d472a6102c2c6578cb989f776055ca1565cfa5ec07102618e34dc3e862e197",
+  "independent_expanded_counts": 132,
+  "max_absolute_difference": 2.498001805406602e-16,
+  "numpy": "2.3.5",
+  "valid_min": 1998
+}
