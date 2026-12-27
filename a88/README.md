@@ -13,6 +13,10 @@ The checkout entry point stores all work under ~/.jointc84/a88-r01. The standalo
 
 The original a88-r01 launcher could fail before the wheel was built if the compiler could not locate the standard C++ headers. The updated private adapter asks xcrun for a matched compiler and macOS SDK. It passes the sysroot to both compilation and linking. If needed it tests the standard library headers under the SDK or compiler directory explicitly. It checks C++17, loads a test bundle and a dynamic library in Python, and records the selected strategy in the report. It never changes the system developer directory. A changed toolchain invalidates the private build cache. This repair does not change RC3, its frozen digests, or its numerical criteria.
 
+## macOS linker selection in a88-r03
+
+The R02 check could compile C++ but the linker on the test Mac rejected the arm64e.x1 targets declared by macOS SDK 27.0. R03 inventories installed Command Line Tools and Xcode SDKs, resolves aliases, and tests the newest SDK in the host OS major series first. It pins the same sysroot and linker directory during library and wheel builds. On a TAPI incompatibility it tries a different SDK or toolchain. The review includes SDK versions and error classes. If every combination fails the replay stops before data retrieval. No system SDK is installed, edited or removed.
+
 ## Options
 
 - Default runs all 14 phases. This includes retrieval of ACTG 175, Rotterdam, TCGA-CDR and nine TCGA expression files. Read [RIGHTS.md](../RIGHTS.md) first. For previously downloaded originals use --inputs /absolute/path with the flat filenames in [inputs.tsv](inputs.tsv). Missing files are fetched from pinned locations. SHA-256 must match.

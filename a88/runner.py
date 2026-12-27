@@ -94,7 +94,7 @@ def install():
   meta=home/'bin/apple.json'
   if sys.platform=='darwin' and meta.exists():
    info=json.loads(meta.read_text())
-   state['apple_probe']={k:info[k] for k in ('version','source','strategy','failed') if k in info}
+   state['apple_probe']={k:info[k] for k in ('version','source','strategy','available','attempts','failed') if k in info}
  if sys.platform=='darwin':
   ENV['SDKROOT']=info['sdk']
   if info['developer']:ENV['DEVELOPER_DIR']=info['developer']
@@ -191,7 +191,7 @@ def emit_review():
  report()
  dst=Path.home()/'Downloads'
  if not dst.is_dir():dst=home
- path=dst/('P6_A88_R02_REVIEW_'+state['verdict']+'_'+datetime.now().strftime('%Y%m%d_%H%M%S')+'_'+os.urandom(3).hex()+'.zip')
+ path=dst/('P6_A88_R03_REVIEW_'+state['verdict']+'_'+datetime.now().strftime('%Y%m%d_%H%M%S')+'_'+os.urandom(3).hex()+'.zip')
  # No logs, archives, files, raw values, exception payloads or environment dumps.
  lines=['A88 • '+state['verdict'],state['start_utc'],state['source_commit'],'RC3 '+RC3, 'System '+state['system'],
         'Exact comparisons %i/52, checked %i/52, exact CSV %i/37'%(state['matched_bytes'],state['targets_replayed'],state['matched_csv'])]
