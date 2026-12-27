@@ -9,6 +9,10 @@ Start with Python 3.9 or later, Bash, curl, Git, a C++17 compiler and at least 5
 
 The checkout entry point stores all work under ~/.jointc84/a88-r01. The standalone Mac distribution uses ~/P6_NEW_BENCHMARK_RUNS/P6_A88_MAC_R01/private instead. Only one process may write to a given audit directory. Use Ctrl+C to pause. Run the same command again to revalidate retained artifacts, then resume at the first incomplete or invalid phase. A79 can also resume individual chunks. Changed dependencies can invalidate downstream work.
 
+## macOS build repair in a88-r02
+
+The original a88-r01 launcher could fail before the wheel was built if the compiler could not locate the standard C++ headers. The updated private adapter asks xcrun for a matched compiler and macOS SDK. It passes the sysroot to both compilation and linking. If needed it tests the standard library headers under the SDK or compiler directory explicitly. It checks C++17, loads a test bundle and a dynamic library in Python, and records the selected strategy in the report. It never changes the system developer directory. A changed toolchain invalidates the private build cache. This repair does not change RC3, its frozen digests, or its numerical criteria.
+
 ## Options
 
 - Default runs all 14 phases. This includes retrieval of ACTG 175, Rotterdam, TCGA-CDR and nine TCGA expression files. Read [RIGHTS.md](../RIGHTS.md) first. For previously downloaded originals use --inputs /absolute/path with the flat filenames in [inputs.tsv](inputs.tsv). Missing files are fetched from pinned locations. SHA-256 must match.

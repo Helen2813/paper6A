@@ -84,9 +84,31 @@ def install():
   execute([base,'-m','venv',v])
  ENV['PATH']=str(home/'bin')+os.pathsep+str(v/'bin')+os.pathsep+ENV['PATH']
  ENV.update(VIRTUAL_ENV=str(v),CXX='g++',CC='gcc')
- execute([py,'-B',HERE/'port/configure.py',home/'bin'])
+ phase='compiler'
+ state['python']=show([py,'-V'])
+ state['cpu']=platform.machine()
+ state['current']=phase;report()
+ try:
+  execute([py,'-B',HERE/'port/configure.py',home/'bin'])
+ finally:
+  meta=home/'bin/apple.json'
+  if sys.platform=='darwin' and meta.exists():
+   info=json.loads(meta.read_text())
+   state['apple_probe']={k:info[k] for k in ('version','source','strategy','failed') if k in info}
+ if sys.platform=='darwin':
+  ENV['SDKROOT']=info['sdk']
+  if info['developer']:ENV['DEVELOPER_DIR']=info['developer']
+  ENV['CC']=str(Path(info['compiler']).with_name('clang'))
+  ENV['ARCHFLAGS']='-arch '+platform.machine()
+  if not Path(ENV['CC']).is_file():ENV['CC']='/usr/bin/clang'
+  # All native C++ callers (including setuptools) use the validated adapter.
+  if not (home/'bin/g++').samefile(shutil.which('g++',path=ENV['PATH'])):raise RuntimeError('Wrong C++ driver')
+
  if not shutil.which('g++',path=ENV['PATH']):raise RuntimeError('Нужен компилятор C++17')
- build_id=sig([sha(frozen/'requirements.txt'),show([py,'-V']),show(['g++','--version']),platform.machine(),os_version,RC3])
+ state['compiler']=show(['g++','--version']).splitlines()[0][:150]
+ build_id=sig([sha(frozen/'requirements.txt'),show([py,'-V']),str(py.resolve()),show(['g++','--version']),platform.machine(),os_version,RC3,
+               sha(HERE/'port/configure.py'),sha(HERE/'port/apple.py'),sha(meta) if sys.platform=='darwin' else None])
+ phase='wheel';state['current']=phase;report()
  marker=home/'setup.json'
  if not marker.exists() or json.loads(marker.read_text()).get('id')!=build_id or not (v/'bin/pip').exists():
   execute([py,'-m','pip','install','--only-binary=:all:','--no-input','--disable-pip-version-check','-r',frozen/'requirements.txt','setuptools==84.2.1','wheel>=0.43'])
@@ -99,10 +121,9 @@ def install():
  for line in (frozen/'requirements.txt').read_text().splitlines()+['jointc84==0.1.0rc3']:
   k,w=line.split('==')
   if pk[k]!=w:raise RuntimeError('Версия '+k+' не совпала')
- state['versions']=pk;state['python']=show([py,'-V'])
- state['compiler']=show(['g++','--version']).splitlines()[0][:150]
- state['cpu']=platform.machine()
+ state['versions']=pk
  phase='API'
+ execute([py,'-B',HERE/'port/test_apple.py'],cwd=BASE)
  for f in ['api.py','test_score_range.py','test_inputs.py']:execute([py,'-B',frozen/'tests'/f],cwd=frozen)
  execute([py,'-B',HERE/'test_compare88.py'],cwd=BASE)
  state['api']='PASS'
@@ -170,10 +191,11 @@ def emit_review():
  report()
  dst=Path.home()/'Downloads'
  if not dst.is_dir():dst=home
- path=dst/('P6_A88_REVIEW_'+state['verdict']+'_'+datetime.now().strftime('%Y%m%d_%H%M%S')+'_'+os.urandom(3).hex()+'.zip')
+ path=dst/('P6_A88_R02_REVIEW_'+state['verdict']+'_'+datetime.now().strftime('%Y%m%d_%H%M%S')+'_'+os.urandom(3).hex()+'.zip')
  # No logs, archives, files, raw values, exception payloads or environment dumps.
  lines=['A88 • '+state['verdict'],state['start_utc'],state['source_commit'],'RC3 '+RC3, 'System '+state['system'],
         'Exact comparisons %i/52, checked %i/52, exact CSV %i/37'%(state['matched_bytes'],state['targets_replayed'],state['matched_csv'])]
+ if 'apple_probe' in state:lines.append('macOS toolchain '+json.dumps(state['apple_probe']))
  for k,v in state['phases'].items():
   lines.append(k+' '+v['status'])
   lines.extend('  '+r['reference']+' '+r['status'] for r in v.get('checks',[]) if not r['equal'])
@@ -294,7 +316,7 @@ def main():
  ready={};seals={};changes=set()
  urls={r['file']:r for r in csv.DictReader((HERE/'inputs.tsv').open(),delimiter='\t')}
  ENV=os.environ.copy()
- for k in ('PYTHONOPTIMIZE','PYTHONPATH','PYTHONHOME','VIRTUAL_ENV','CONDA_PREFIX','ONLY_ROT','PYTHONSTARTUP','PIP_TARGET','PIP_PREFIX','PIP_USER','__PYVENV_LAUNCHER__','CFLAGS','CPPFLAGS','LDFLAGS','CXXFLAGS','ARCHFLAGS','SDKROOT','MACOSX_DEPLOYMENT_TARGET','DYLD_LIBRARY_PATH','DYLD_INSERT_LIBRARIES'):
+ for k in ('CPATH','CPLUS_INCLUDE_PATH','C_INCLUDE_PATH','LIBRARY_PATH','OBJC_INCLUDE_PATH','BASH_ENV','LDSHARED','LDCXXSHARED','PYTHONOPTIMIZE','PYTHONPATH','PYTHONHOME','VIRTUAL_ENV','CONDA_PREFIX','ONLY_ROT','PYTHONSTARTUP','PIP_TARGET','PIP_PREFIX','PIP_USER','__PYVENV_LAUNCHER__','CFLAGS','CPPFLAGS','LDFLAGS','CXXFLAGS','ARCHFLAGS','SDKROOT','MACOSX_DEPLOYMENT_TARGET','DYLD_LIBRARY_PATH','DYLD_INSERT_LIBRARIES'):
   ENV.pop(k,None)
  ENV.update(PYTHONDONTWRITEBYTECODE='1',PYTHONNOUSERSITE='1',PYTHONUNBUFFERED='1',OPENBLAS_NUM_THREADS='1',MKL_NUM_THREADS='1',OMP_NUM_THREADS='1',VECLIB_MAXIMUM_THREADS='1',NUMEXPR_NUM_THREADS='1',P6_WORKERS=str(args.workers),A71_WORKERS=str(min(3,args.workers)),DATA_DIR=str(cache),TCGA_DIR=str(cache),PIP_DISABLE_PIP_VERSION_CHECK='1')
  ENV['PATH']+=os.pathsep+os.pathsep.join([str(Path.home()/'.local/bin'),'/opt/homebrew/bin','/usr/local/bin','/usr/bin','/bin'])

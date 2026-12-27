@@ -9,24 +9,12 @@ def write_exe(folder, name, argv):
     os.chmod(f.name, 0o700)
     os.replace(f.name, folder / name)
 
-def compiler_args(args):
-    # RC3's command-line shared libraries are loaded through CDLL and retain
-    # their original *.so filenames. Python's -bundle extension stays a bundle.
-    out = ['-dynamiclib' if a == '-shared' else a for a in args if a != '-march=native']
-    if any(a.endswith(('.cc', '.cpp', '.cxx')) for a in out):
-        # libc++ need not expose std::greater or std::abs through <algorithm>.
-        out[:0] = ['-include', 'functional', '-include', 'cstdlib', '-include', 'utility']
-    return out
-
 def install(folder):
     folder = Path(folder).absolute()
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     if sys.platform == 'darwin':
-        compiler = subprocess.check_output(['/usr/bin/xcrun', '--find', 'clang++'], text=True).strip()
-        if not os.path.isabs(compiler) or not os.access(compiler, os.X_OK):
-            raise SystemExit("Apple clang++ is missing. Install Xcode Command Line Tools.")
-        write_exe(folder, 'g++', [sys.executable, Path(__file__).resolve(), '--clang', compiler])
-        print("A88: private g++ adapter for Apple clang++, no edits to RC3.")
+        from apple import install_apple
+        install_apple(folder, Path(__file__).resolve(), write_exe)
     if sys.platform == 'darwin' or not shutil.which('sha256sum'):
         # Standard macOS shasum supports the checksum format and all options
         # used by RC3. Check correct *and wrong* digests to fail closed.
@@ -47,8 +35,8 @@ def install(folder):
 
 if __name__ == '__main__':
     if len(sys.argv) >= 3 and sys.argv[1] == '--clang':
-        cc = sys.argv[2]
-        os.execv(cc, [cc] + compiler_args(sys.argv[3:]))
+        from apple import invoke
+        invoke(sys.argv[2:])
     elif len(sys.argv) == 2:
         install(sys.argv[1])
     else:
