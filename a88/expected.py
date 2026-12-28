@@ -48,6 +48,9 @@ def artifacts(phase,env):
         current.extend([w/'disabled',w/'prefix75.so',w/'weighted/libmix80.so'])
         current.extend(b/x for x in ('direct.so','tight.so','last.so','sweep.so'))
         current.extend(f for d in (r,w/'weighted') for f in sorted(d.rglob('*')) if f.is_file() and '__pycache__' not in f.parts)
+    elif phase=="actg":
+        current.extend([w/"speff2trial_1.0.5.tar.gz"])
+        current.extend(f for f in sorted((w/"actg72").rglob("*")) if f.is_file() and "__pycache__" not in f.parts)
     elif phase=='rot_fit': current.extend([w/'rotterdam.csv',w/'scores81.npz'])
     elif phase=='tcga_data': current.extend([p/'blinded.xlsx',t/'raw.npz',t/'matrix.npz',*(t/(k+'.tsv') for k in TUMOURS)])
     elif phase=='tcga_fit':

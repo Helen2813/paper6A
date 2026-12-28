@@ -31,13 +31,25 @@ def check(mode):
   same=raw==fp.digest(r/'a71/outputs/predictions.sha.csv')
  else:raise ValueError(mode)
  return raw,dict(exact=same,rank_and_tie_agreement=rr['pair_order_and_ties']==ref[mode]['pair_order_and_ties'],binned=rr['rounded_scores']==ref[mode]['rounded_scores'])
+def corroborate(mode, v):
+ # Preserve R03's raw and rounded diagnostics. A new test can only
+ # authorise a private continuation, never a strict result.
+ if mode not in ('tcga','rot'):
+  return v
+ import vectors
+ job=Path(os.environ['WORK']).resolve().parent
+ u=vectors.summarize(mode,job)
+ return dict(v,verification=u)
+
+from reuse import allowed
+
 def isolated(path,modes):
  r=Path(os.environ['ROOT']);w=Path(os.environ['WORK'])
  require(path.parent==r.parent and path.name.startswith('diagnosis-') and not path.exists())
  shutil.copytree(r,path)
  for mode in modes:
   raw,v=check(mode)
-  require(not v['exact'] and v['binned'] and v.get('rank_and_tie_agreement',True))
+  require(not v['exact'] and allowed(mode,corroborate(mode,v)))
   if mode=='matrix':
    d=path/'a71'
    (d/'locked/matrix.sha').write_text(raw)
@@ -50,6 +62,7 @@ def isolated(path,modes):
    # Only the separate-score check has its input digest as a literal.
    q=path/'a82/separate/separate.py';s=q.read_text()
    require(s.count(orig)==1);q.write_text(s.replace(orig,raw))
+   bind(path/'a82','MANIFEST.sha256','separate/separate.py')
   if mode=='tcga':
    for d,n in [('a71','outputs/predictions.sha.csv'),('a72','audit/predictions.sha.csv')]:
     f=path/d/n
@@ -59,5 +72,5 @@ def isolated(path,modes):
  (path/'NOT_RC3_PASS').write_text('DIAGNOSTIC ONLY\n'+','.join(modes))
 if __name__=='__main__':
  if not __debug__:raise RuntimeError()
- if sys.argv[1]=='check':print(json.dumps(check(sys.argv[2])[1]))
+ if sys.argv[1]=='check':print(json.dumps(corroborate(sys.argv[2],check(sys.argv[2])[1])))
  else:isolated(Path(sys.argv[1]),sys.argv[2:])

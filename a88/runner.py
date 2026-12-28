@@ -1,4 +1,4 @@
-"""A88 foreground coordinator. Run with the pinned release extracted by P6_A88_MAC_R01.py."""
+"""A88 foreground coordinator. Run with the pinned release extracted by P6_A88_MAC_R04.py."""
 import argparse, csv, fcntl, hashlib, json, os, platform, shutil, signal, subprocess as sp
 import sys, threading, time, traceback, zipfile, tempfile, re
 from concurrent.futures import ThreadPoolExecutor,as_completed
@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from expected import artifacts, pairs, PHASES, TUMOURS
 from compare88 import compare
+import reuse, summary04
 HERE=Path(__file__).resolve().parent
 BASE=HERE.parent
 RC3='afd31e69d43cf79adbc7ce79a420493e3a29cf69'
@@ -58,7 +59,11 @@ def execute(argv,cwd=None,env=None,loud=True):
   finally:t.join(timeout=6)
   if rc:raise RuntimeError('Ошибка процесса '+Path(argv[0]).name+', код '+str(rc))
 def show(argv,env=None):
- return sp.check_output(list(map(str,argv)),env=ENV if env is None else env,stderr=sp.DEVNULL,text=True).strip()
+ try:return sp.check_output(list(map(str,argv)),env=ENV if env is None else env,stderr=sp.PIPE,text=True,errors='replace').strip()
+ except sp.CalledProcessError as exc:
+  if exc.stderr:
+   with LOG.open('a',encoding='utf8') as f:print(exc.stderr,file=f)
+  raise
 def install():
  # Mac Python from uv, Homebrew or an existing interpreter. Do not activate/modify the user's venv.
  global phase
@@ -126,8 +131,9 @@ def install():
  execute([py,'-B',HERE/'port/test_apple.py'],cwd=BASE)
  for f in ['api.py','test_score_range.py','test_inputs.py']:execute([py,'-B',frozen/'tests'/f],cwd=frozen)
  execute([py,'-B',HERE/'test_compare88.py'],cwd=BASE)
+ execute([py,'-B',HERE/'test_vectors.py'],cwd=BASE)
  state['api']='PASS'
- return sig([build_id,pk,sha(BASE/'SHA256SUMS'),sha(frozen/'SHA256SUMS'),args.strict_only])
+ return tuple(sig([build_id,pk,h,sha(frozen/'SHA256SUMS'),args.strict_only]) for h in (sha(BASE/'SHA256SUMS'),reuse.R03))
 def getfile(name):
  row=urls[name];p=cache/name;h=row['expected_sha256']
  def good(f):return f.is_file() and not f.is_symlink() and sha(f)==h
@@ -180,6 +186,9 @@ def check_pairs(ph):
  for a,e in pairs(ph,ENV):
   rel=e.relative_to(Path(ENV['ROOT']));e=frozen/rel
   c=compare(a,e);c['reference']=str(rel);c['expected_sha256']=sha(e);c['actual_sha256']=sha(a) if a.is_file() else ''
+  if str(rel) in summary04.KEYS:
+   try:c['decisions']=summary04.decisions(a,e,str(rel))
+   except (ValueError,KeyError,TypeError,ArithmeticError,csv.Error,OSError):c['decisions']={'aligned':False}
   results.append(c)
  return results
 def report():
@@ -189,9 +198,15 @@ def report():
  atomic(home/'STATUS.json',state)
 def emit_review():
  report()
+ q=summary04.accounting(state)
+ state['post_R03']=q
+ report()
+ emit("R04 · дополнительные проверки · векторы %d/126 · остальные эталоны %d/%d из 48"%(q['vectors_checked'],q['other_exact'],q['other_checked']))
+ for k,v in q['decisions'].items():
+  emit('  '+k+' · '+('изменения в %d из %d строк по выбранным полям'%(v['changed_rows'],v['rows']) if v.get('aligned') else 'строки не сопоставлены'))
  dst=Path.home()/'Downloads'
  if not dst.is_dir():dst=home
- path=dst/('P6_A88_R03_REVIEW_'+state['verdict']+'_'+datetime.now().strftime('%Y%m%d_%H%M%S')+'_'+os.urandom(3).hex()+'.zip')
+ path=dst/('P6_A88_R04_REVIEW_'+state['verdict']+'_'+datetime.now().strftime('%Y%m%d_%H%M%S')+'_'+os.urandom(3).hex()+'.zip')
  # No logs, archives, files, raw values, exception payloads or environment dumps.
  lines=['A88 • '+state['verdict'],state['start_utc'],state['source_commit'],'RC3 '+RC3, 'System '+state['system'],
         'Exact comparisons %i/52, checked %i/52, exact CSV %i/37'%(state['matched_bytes'],state['targets_replayed'],state['matched_csv'])]
@@ -201,6 +216,7 @@ def emit_review():
   lines.extend('  '+r['reference']+' '+r['status'] for r in v.get('checks',[]) if not r['equal'])
  lines.append("RC3 "+state.get('rc3','INCOMPLETE')+" / A87 & graphics "+state.get('supplement','NOT_RUN'))
  if 'failed_stage' in state:lines.append('Failed at '+state['failed_stage'])
+ lines.append('Post-R03 accounting only '+json.dumps(q,sort_keys=True))
  lines.append('No patient data or local paths. Supplemental comparisons never pass RC3.')
  with zipfile.ZipFile(path,'x',zipfile.ZIP_DEFLATED) as z:
   z.writestr('REPORT.txt','\n'.join(lines)+'\n')
@@ -217,8 +233,11 @@ def phase_run(ph,i):
   state['phases'][ph]={'status':'BLOCKED','depends_on':blockers}
   emit('  Пропуск до устранения ошибки в '+', '.join(blockers))
   return
- key=sig([identity,ph,[seals[p] for p in DEPS[ph]]])
+ key=sig([old_identity if ph in reuse.REUSE else identity,ph,[seals[p] for p in DEPS[ph]]])
  flag=stamps/(ph+'.json')
+ if ph in reuse.REUSE and not flag.exists() and reuse.import_stage(ph,ENV,old_identity,jobdir,key,artifacts,atomic,sha,stamps):
+  emit('  Проверены и скопированы файлы R03')
+  state.setdefault('copied_r03',[]).append(ph)
  doc={}
  if flag.is_file():
   try:doc=json.loads(flag.read_text())
@@ -268,15 +287,26 @@ def phase_run(ph,i):
  checks=check_pairs(ph)
  mismatch=[r for r in checks if not r['equal']]
  meta={'resumed':reused,'seconds':round(time.monotonic()-start,3),'checks':checks,'mode_bindings':modes}
+ meta['status']='CHECKING'
  state['phases'][ph]=meta
+ if ph in ('actg','tcga_eval'):
+  what='actg' if ph=='actg' else 'median'
+  emit('  Сверка ACTG по полным векторам' if ph=='actg' else '  Сверка групп A79 по медиане')
+  meta['vector_checks' if ph=='actg' else 'median_check']=json.loads(show([py,'-B',HERE/'vectors.py',what,jobdir]))
  tag={'tcga_data':'matrix','tcga_fit':'tcga','rot_fit':'rot'}.get(ph)
  status='DIAGNOSTIC' if prior or mismatch or modes else 'PASS'
  if tag:
   v=gate(tag);meta['fingerprints']=v
   if not v['exact']:
    changes.add(tag)
-   emit('  ВНИМАНИЕ · RC3 не совпал побайтово ('+tag+'). '+json.dumps(v))
-   status='DIAGNOSTIC' if (v['binned'] and v.get('rank_and_tie_agreement',True)) else 'DRIFT'
+   emit('  RC3 отличается ('+tag+'). '+json.dumps({k:t for k,t in v.items() if k!='verification'}))
+   status='DIAGNOSTIC' if reuse.allowed(tag,v) else 'DRIFT'
+  if v['exact'] and not reuse.allowed(tag,v):status='DRIFT'
+ if ph=='tcga_eval' and not meta['median_check']['matched']:status='DRIFT'
+ u=meta.get('vector_checks') or meta.get('fingerprints',{}).get('verification')
+ if u:
+  emit('  Сверено %d векторов · порядок %s · порядок разностей %s · верхняя граница |Δ| %s'%(u['vectors'],u['match_order'],u['match_gaps'],u['upper']))
+  if not all(u[k] for k in ('match_ids','match_order','all_bounded','match_gaps')) and status=='PASS':status='DIAGNOSTIC'
  if ph=='offline' and mismatch:status='DRIFT'
  if mismatch and ph in ['tcga_fit','rot_fit'] and any(r['status'] not in ('formatting_only','numeric_only','hash_only','hash_and_numeric_only') for r in mismatch):
   status='DRIFT'
@@ -289,7 +319,7 @@ def phase_run(ph,i):
  emit('  '+status+' · '+('из контрольной точки' if reused else str(meta['seconds'])+' с')+' · точных файлов '+str(len(checks)-len(mismatch))+'/'+str(len(checks)))
  for c in mismatch:emit('  ! '+c['reference']+' · '+c['status'])
 def main():
- global phase,LOG,home,jobdir,stamps,cache,frozen,ENV,state,args,py,identity,ready,seals,changes,urls,os_version
+ global phase,LOG,home,jobdir,stamps,cache,frozen,ENV,state,args,py,identity,old_identity,ready,seals,changes,urls,os_version
  if not __debug__:raise RuntimeError('Use python3 without -O')
  os.umask(0o077)
  ap=argparse.ArgumentParser(description='A88. No unattended uploads.')
@@ -322,12 +352,15 @@ def main():
  ENV['PATH']+=os.pathsep+os.pathsep.join([str(Path.home()/'.local/bin'),'/opt/homebrew/bin','/usr/local/bin','/usr/bin','/bin'])
  phase='integrity'
  try:
+  prev=home/'STATUS.json'
+  if prev.is_file() and not prev.is_symlink() and not (home/'STATUS-before-R04.json').exists():
+   shutil.copy2(prev,home/'STATUS-before-R04.json')
   report()
   validate(BASE);validate(frozen)
   emit('Оригинал RC3 проверен · '+RC3[:12]+'. Приватные данные и журнал остаются в '+str(home))
   cache.mkdir(exist_ok=True)
   py=home/'venv/bin/python3'
-  identity=install()
+  identity,old_identity=install()
   jobdir=home/('job-'+identity[:14]);jobdir.mkdir(exist_ok=True)
   stamps=jobdir/'stamps';stamps.mkdir(exist_ok=True)
   for k,n in dict(ROOT='src',WORK='work',A82_PRIVATE='build',A71_PRIVATE='held',A71_IN='in').items():
@@ -339,7 +372,8 @@ def main():
    try:phase_run(ph,i)
    except Exception as err:
     with LOG.open('a') as f:traceback.print_exc(file=f)
-    state['phases'][ph]={'status':'ERROR','error_kind':type(err).__name__}
+    ready[ph]=False
+    state['phases'].setdefault(ph,{}).update(status='ERROR',error_kind=type(err).__name__)
     emit('  HOLD · '+ph+' · '+str(err)+'. Независимые этапы продолжатся.')
    report()
   validate(frozen);validate(BASE)
@@ -347,19 +381,31 @@ def main():
   elif (len(state['phases'])==14 and state['matched_bytes']==52 and state['matched_csv']==37 and len(state['input_sha256'])==12 and all(v['status']=='PASS' for v in state['phases'].values())):state['verdict']='PASS'
   else:state['verdict']='HOLD'
   state['rc3']=state['verdict']
-  if state['rc3']=='PASS':
+  if state['rc3']=='PASS' or (not args.strict_only and summary04.accounting(state)['complete']):
    phase='figures';state['current']=phase;state['supplement']='RUNNING';state['verdict']='RUNNING';report()
    emit('Проверены все 52 файла RC3. Восстанавливаю рисунки, таблицы и 12 интервалов A87.')
    out=Path(tempfile.mkdtemp(prefix='figures-',dir=home))/'rebuilt'
-   execute([py,'-B',HERE/'graphics.py',out,'--rotterdam',Path(ENV['WORK'])/'rotterdam.csv','--sealed',Path(ENV['WORK'])/'scores81.npz'],cwd=BASE)
+   with tempfile.TemporaryDirectory(dir=home) as scratch:
+    base=BASE
+    if 'rot' in changes:
+     current=gate('rot')
+     if current!=state['phases']['rot_fit']['fingerprints'] or not reuse.allowed('rot',current):
+      raise ValueError('Rotterdam input changed')
+     base=Path(scratch)/'graphics-sandbox'
+     shutil.copytree(BASE,base,ignore=shutil.ignore_patterns('.git','__pycache__'))
+     shutil.copyfile(Path(ENV['WORK'])/'p81/scores.sha',base/'a79/a81/scores.sha')
+     state['a87_local_rotterdam_binding']=True
+    execute([py,'-B',base/'a88/graphics.py',out,'--rotterdam',Path(ENV['WORK'])/'rotterdam.csv','--sealed',Path(ENV['WORK'])/'scores81.npz'],cwd=base)
+   validate(BASE);validate(frozen)
    for folder,ext,num in [('figures','pdf',6),('tables','tex',4)]:
     if len([f for f in (out/folder).glob('*.'+ext) if f.stat().st_size])!=num:raise RuntimeError('Incomplete '+folder)
-   state['supplement']='PASS';state['verdict']='PASS'
+   state['supplement']='PASS';state['verdict']=state['rc3']
    emit('A87 PASS · 12 интервалов · 6 рисунков · 4 таблицы')
  except KeyboardInterrupt:
   state['verdict']='PAUSED'
   emit('Остановлено · повторите запуск той же командой.')
  except Exception as err:
+  if state.get('supplement')=='RUNNING':state['supplement']='HOLD'
   state['verdict']='HOLD';state['failed_stage']=phase;state['error_kind']=type(err).__name__
   with LOG.open('a') as f:traceback.print_exc(file=f)
   emit('HOLD · '+phase+' · '+str(err))
