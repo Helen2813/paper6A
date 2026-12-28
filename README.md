@@ -2,9 +2,11 @@
 
 Research release candidate 0.1.0rc3. Given two fixed risk scores on the same people, how many unobserved events by a chosen day could change their ranking? A completion uses the same event dates for both scores. The answers describe the realised test set. They are neither population confidence statements nor probabilities of a ranking error.
 
-**Study release a88-r05** · [MIT software license](LICENSE) · [Data rights and attribution](RIGHTS.md) · [Reproduction guide](a88/README.md)
+**Study release a88-r06** · [MIT software license](LICENSE) · [Data rights and attribution](RIGHTS.md) · [Reproduction guide](a88/README.md)
 
-The A88 replay on Linux reproduced the original RC3 reference set byte for byte, including all 37 CSV tables. See [REPLAY.md](REPLAY.md). This repository contains study code, checks, scripts for figures, aggregate results and pinned input manifests. Individual participant data are obtained separately. The RC3 study sources, inputs, scoring rules and reference outputs are unchanged. The original internal tag v0.1.0rc3 identifies the computational baseline. The a88-r01 tag adds the software license and audit tools. The a88-r02 tag added compiler checks. The a88-r03 launcher tests installed SDK versions and the corresponding linker, including libraries required by Python. The a88-r04 checks compare complete score vectors and selected decision fields across machines. The a88-r05 diagnostic distinguishes study comparisons from control comparisons when score precision is unresolved. Secondary checks cannot change the strict result. A87 Rotterdam intervals are a post hoc analysis on fixed predictions.
+**Linux reproduced 52 of 52 reference files byte for byte. The macOS replay checked all 52 and matched 43 byte for byte.** The strict macOS result remains **HOLD**. The diagnostic replay found no changes in the checked TCGA or Rotterdam decisions, and all 1,728 A82 threshold rows matched exactly. See the [cross-platform audit](CROSS_PLATFORM.md), [file comparisons](a88/cross_platform.csv) and [Linux replay history](REPLAY.md).
+
+This repository contains study code, aggregate results, figure scripts and input manifests. Individual participant data must be obtained separately. The tag v0.1.0rc3 identifies the original computational baseline. The R06 release adds documentation and an aggregate audit table to a88-r05. It preserves the original analysis, checksums of study outputs and acceptance criteria. The A87 Rotterdam intervals are post hoc analyses of fixed predictions.
 
 ## Full replay with checkpoints
 
@@ -16,7 +18,7 @@ Repeat the command to resume. The script downloads and verifies 12 inputs and us
 
 ## Quick start
 
-Tested on Linux x86-64, Python 3.12.16, g++ 14.2, Bash, curl and GNU coreutils. Use a clean checkout with a C++17 compiler. Python 3.12 is recommended for all commands. macOS and Windows have not been verified. Nothing requires sudo.
+Tested on Linux x86-64, Python 3.12.16, g++ 14.2, Bash, curl and GNU coreutils. Use a clean checkout with a C++17 compiler. Python 3.12 is recommended for all commands. See the macOS limitations above. Windows has not been tested. Nothing requires sudo.
 
     python3 -m venv .venv
     source .venv/bin/activate
