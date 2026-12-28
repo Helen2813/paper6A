@@ -4,7 +4,7 @@ import tempfile
 import unittest
 import numpy as np
 from vectors import mark, compare_mark, panel, compare_panel
-from reuse import allowed
+from reuse import allowed, forensic
 from summary04 import decisions, accounting
 
 class Tests(unittest.TestCase):
@@ -48,6 +48,20 @@ class Tests(unittest.TestCase):
         self.assertFalse(allowed('tcga',dict(d,rank_and_tie_agreement=False)))
         for k in q:
             self.assertFalse(allowed('rot',dict(d,verification={**q,k:False})))
+
+    def test_downstream_is_not_acceptance(self):
+        panels={i:dict(index_order=True,vectors=7,order_miss=[],gap_order_miss=['clin-perm']) for i in range(9)}
+        u=dict(match_ids=True,match_order=True,all_bounded=False,vectors=63,panels=panels,upper=2.**-10)
+        d=dict(verification=u,rank_and_tie_agreement=True,training_exact=True,exact=False)
+        self.assertFalse(allowed('tcga',d))
+        self.assertTrue(forensic('tcga',d))
+        self.assertFalse(forensic('rot',d))
+        for k in ('training_exact','rank_and_tie_agreement'):
+            self.assertFalse(forensic('tcga',dict(d,**{k:False})))
+        for k in ('match_ids','match_order','upper'):
+            self.assertFalse(forensic('tcga',dict(d,verification={**u,k:None})))
+        panels[0]['gap_order_miss'].append('clin-rna')
+        self.assertFalse(forensic('tcga',d))
 
     def test_accounting(self):
         s=dict(phases={},api='NOT_RUN')

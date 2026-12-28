@@ -58,3 +58,16 @@ After installing the Python dependencies, run the following commands with new ou
 The first uses aggregate tables. The second regenerates the Rotterdam scores and repeats 1,999 paired resamples with fixed predictions. See [extras/PLAN87.md](extras/PLAN87.md) for the scope of the post hoc analysis. This is a sampling diagnostic for IPCW. It does not provide confidence intervals for the completion bounds.
 
 For the standard Linux launcher, pass the private directory printed by bash run.sh all to python3 a88/verify_manifest.py after the command has succeeded.
+
+## a88-r05 post hoc outcome audit
+
+On one Apple Silicon replay R04 stopped after checking 23 targets. Its whole-vector grid could only certify an absolute THCA RNA difference below 2^-10, insufficient to certify the requested 2^-14 bound. This does not show that the actual error exceeds 2^-14. Patient order and score ranks including ties agreed. The order of signed differences disagreed for the permuted control in all nine cohorts. The actual search uses subsets of records, so this finding alone does not establish any changed decision.
+
+The strict RC3 requirements and R04 score test are preserved. R05 reuses the R04 job namespace because the calculation scripts and input files are unchanged. It revalidates checkpoint artifacts, preserves the previous status separately and reruns failed fits. A different local prediction digest still leaves the strict verification on HOLD. The optional R05 branch after a failed R04 TCGA diagnostic requires exact training metadata, aligned patient and organisation indices, both pairwise score orders including ties for all 63 vectors, a finite full-vector grid bound for each and unchanged signed gap orders for all study pairs. It permits control gap differences in this isolated replay. The local prediction manifest must retain the same digest during diagnostic rebinding. Use --strict-only to disable continuation.
+
+This audit is exploratory. It reports actual changes in certificate, nominal direction and other selected fields separately by role for 504 TCGA rows including controls and both clocks. These are computational checks on dependent rows. Per-file agreement, A82 threshold fields, A79 median partitions, and A87 remain separate checks. A complete diagnostic report never authorises a PASS on mismatched files.
+
+A secondary THCA RNA calculation compares eight fixed consecutive blocks (25 or 26 entries each) on 64 shifted dyadic grids per precision. The reported upper bound uses the largest per-block upper bound, or null if any block could not be bounded. No patient-level scores are distributed. Regenerate the reference from the byte-matched Linux job using the pinned Python environment.
+
+    python3 -B a88/localize05.py /absolute/private/job-directory > /tmp/thca05-replay.json
+    cmp /tmp/thca05-replay.json a88/thca05.json

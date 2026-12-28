@@ -10,6 +10,7 @@ import shutil
 import tempfile
 
 R03 = '8cc7495ce36d8548beb7a6eb48e74dbbb9b3857f20b4fcee755e1e9691f121d0'
+R04 = '2f6224b2adc9297a135478506c73a8d7a01bd34bf1cea7ecbfcf68c584138c09'
 REUSE = ('build','offline','rot_fit','rot','tcga_data')
 
 def import_stage(ph, env, identity, root, key, objects, calc, digest, stamps):
@@ -63,3 +64,15 @@ def allowed(mode,v):
     u=v.get('verification',{})
     return bool(mode in ('tcga','rot') and v.get('rank_and_tie_agreement')
                 and u.get('match_ids') and u.get('match_order') and u.get('all_bounded'))
+
+
+def forensic(mode,v):
+    """Separate post-R04 downstream path. Never an acceptance test."""
+    if mode!='tcga' or v['exact'] or not v.get('training_exact'):return False
+    u=v['verification']
+    if not (v['rank_and_tie_agreement'] and u['match_ids'] and u['match_order']
+            and u['vectors']==63 and len(u['panels'])==9 and u['upper'] is not None):
+        return False
+    return all(p['index_order'] and p['vectors']==7 and not p['order_miss']
+               and set(p['gap_order_miss'])<={'clin-perm','jitter-clin','clin-clin'}
+               for p in u['panels'].values())

@@ -29,6 +29,7 @@ def decisions(a,e,rel):
         if not lo.is_finite() or not hi.is_finite() or lo>hi:raise ValueError('endpoints')
         return int(lo>0)-int(hi<0)
     changes=0
+    groups={}
     for x,y in zip(left,right):
         if any(x[k]!=y[k] for k in keys):return {'aligned':False}
         changed=any(x[k]!=y[k] for k in values)
@@ -36,7 +37,17 @@ def decisions(a,e,rel):
             for a,b in [('sep_lo','sep_hi'),('joint_lo','joint_hi'),('lo','hi')]:
                 changed |= direction((x[a],x[b]))!=direction((y[a],y[b]))
         changes+=int(changed)
-    return {'aligned':True,'rows':len(left),'changed_rows':changes}
+        if rel=='a71/outputs/comparisons.csv':
+            g='study' if y['control']=='0' else 'control_'+y['pair']
+            part=groups.setdefault(g,dict(rows=0,changed_rows=0,certificate_changes=0,nominal_changes=0,other_fields_changed_rows=0))
+            part['rows']+=1
+            part['changed_rows']+=int(changed)
+            part['certificate_changes']+=int(any(x[k]!=y[k] for k in ('cert','cert_dir')))
+            part['nominal_changes']+=int(x['nominal_dir']!=y['nominal_dir'])
+            part['other_fields_changed_rows']+=int(any(x[k]!=y[k] for k in y if k not in keys+values))
+    out={'aligned':True,'rows':len(left),'changed_rows':changes}
+    if groups:out['by_role']=groups
+    return out
 
 def accounting(state):
     phases=state['phases']

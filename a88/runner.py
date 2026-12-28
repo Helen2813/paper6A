@@ -1,4 +1,4 @@
-"""A88 foreground coordinator. Run with the pinned release extracted by P6_A88_MAC_R04.py."""
+"""A88 foreground coordinator. Run with the pinned release extracted by P6_A88_MAC_R05.py."""
 import argparse, csv, fcntl, hashlib, json, os, platform, shutil, signal, subprocess as sp
 import sys, threading, time, traceback, zipfile, tempfile, re
 from concurrent.futures import ThreadPoolExecutor,as_completed
@@ -133,7 +133,7 @@ def install():
  execute([py,'-B',HERE/'test_compare88.py'],cwd=BASE)
  execute([py,'-B',HERE/'test_vectors.py'],cwd=BASE)
  state['api']='PASS'
- return tuple(sig([build_id,pk,h,sha(frozen/'SHA256SUMS'),args.strict_only]) for h in (sha(BASE/'SHA256SUMS'),reuse.R03))
+ return tuple(sig([build_id,pk,h,sha(frozen/'SHA256SUMS'),args.strict_only]) for h in (reuse.R04,reuse.R03))
 def getfile(name):
  row=urls[name];p=cache/name;h=row['expected_sha256']
  def good(f):return f.is_file() and not f.is_symlink() and sha(f)==h
@@ -200,13 +200,15 @@ def emit_review():
  report()
  q=summary04.accounting(state)
  state['post_R03']=q
+ if state['phases'].get('tcga_fit',{}).get('posthoc_outcome_audit'):
+  emit('  Отдельная проверка R05 · R04 DRIFT. Проверено файлов %d/52'%state['targets_replayed'])
  report()
- emit("R04 · дополнительные проверки · векторы %d/126 · остальные эталоны %d/%d из 48"%(q['vectors_checked'],q['other_exact'],q['other_checked']))
+ emit("R05 · дополнительные проверки · векторы %d/126 · остальные эталоны %d/%d из 48"%(q['vectors_checked'],q['other_exact'],q['other_checked']))
  for k,v in q['decisions'].items():
   emit('  '+k+' · '+('изменения в %d из %d строк по выбранным полям'%(v['changed_rows'],v['rows']) if v.get('aligned') else 'строки не сопоставлены'))
  dst=Path.home()/'Downloads'
  if not dst.is_dir():dst=home
- path=dst/('P6_A88_R04_REVIEW_'+state['verdict']+'_'+datetime.now().strftime('%Y%m%d_%H%M%S')+'_'+os.urandom(3).hex()+'.zip')
+ path=dst/('P6_A88_R05_REVIEW_'+state['verdict']+'_'+datetime.now().strftime('%Y%m%d_%H%M%S')+'_'+os.urandom(3).hex()+'.zip')
  # No logs, archives, files, raw values, exception payloads or environment dumps.
  lines=['A88 • '+state['verdict'],state['start_utc'],state['source_commit'],'RC3 '+RC3, 'System '+state['system'],
         'Exact comparisons %i/52, checked %i/52, exact CSV %i/37'%(state['matched_bytes'],state['targets_replayed'],state['matched_csv'])]
@@ -216,6 +218,8 @@ def emit_review():
   lines.extend('  '+r['reference']+' '+r['status'] for r in v.get('checks',[]) if not r['equal'])
  lines.append("RC3 "+state.get('rc3','INCOMPLETE')+" / A87 & graphics "+state.get('supplement','NOT_RUN'))
  if 'failed_stage' in state:lines.append('Failed at '+state['failed_stage'])
+ if state['phases'].get('tcga_fit',{}).get('posthoc_outcome_audit'):
+  lines.append('R04 DRIFT retained. Post hoc downstream diagnostics only.')
  lines.append('Post-R03 accounting only '+json.dumps(q,sort_keys=True))
  lines.append('No patient data or local paths. Supplemental comparisons never pass RC3.')
  with zipfile.ZipFile(path,'x',zipfile.ZIP_DEFLATED) as z:
@@ -276,7 +280,7 @@ def phase_run(ph,i):
    if modes:
     emit('  Только диагностика переносимости · исходное расхождение сохранено: '+', '.join(modes))
     temp=jobdir/('diagnosis-'+os.urandom(7).hex())
-    execute([py,'-B',HERE/'diagnostic.py',temp,*modes])
+    execute([py,'-B',HERE/'diagnostic.py',temp,*modes],env=env)
     env['ROOT']=str(temp)
    try:execute(['/bin/bash',HERE/'replay.sh',ph],cwd=frozen,env=env)
    finally:
@@ -300,7 +304,24 @@ def phase_run(ph,i):
   if not v['exact']:
    changes.add(tag)
    emit('  RC3 отличается ('+tag+'). '+json.dumps({k:t for k,t in v.items() if k!='verification'}))
-   status='DIAGNOSTIC' if reuse.allowed(tag,v) else 'DRIFT'
+   original=reuse.allowed(tag,v)
+   meta['r04_diagnostic_gate']=bool(original)
+   status='DIAGNOSTIC' if original else 'DRIFT'
+   if tag=='tcga':
+    ENV['A88_LOCAL_SEAL']=sha(Path(ENV['WORK'])/'tcga71/outputs/predictions.sha.csv')
+    previous=home/'STATUS-before-R05.json'
+    if previous.is_file():
+     try:
+      old=json.loads(previous.read_text())
+      if old.get('source_commit')=='0436711887b7a23e4d43e3c5d887085f8357ec20':
+       hashes=[r['actual_sha256'] for r in old['phases']['tcga_fit']['checks'] if r['reference']=='a71/outputs/predictions.sha.csv']
+       if len(hashes)==1:meta['same_seals_as_R04']=hashes[0]==ENV['A88_LOCAL_SEAL']
+     except (KeyError,TypeError,ValueError,AttributeError):pass
+    if not v['training_exact']:status='DRIFT'
+    if not original and not args.strict_only and reuse.forensic(tag,v):
+     meta['posthoc_outcome_audit']=True
+     status='DIAGNOSTIC'
+     emit('  R04 DRIFT сохранён. Отдельная проверка последствий для таблиц. Строгий статус остаётся HOLD.')
   if v['exact'] and not reuse.allowed(tag,v):status='DRIFT'
  if ph=='tcga_eval' and not meta['median_check']['matched']:status='DRIFT'
  u=meta.get('vector_checks') or meta.get('fingerprints',{}).get('verification')
@@ -353,8 +374,8 @@ def main():
  phase='integrity'
  try:
   prev=home/'STATUS.json'
-  if prev.is_file() and not prev.is_symlink() and not (home/'STATUS-before-R04.json').exists():
-   shutil.copy2(prev,home/'STATUS-before-R04.json')
+  if prev.is_file() and not prev.is_symlink() and not (home/'STATUS-before-R05.json').exists():
+   shutil.copy2(prev,home/'STATUS-before-R05.json')
   report()
   validate(BASE);validate(frozen)
   emit('Оригинал RC3 проверен · '+RC3[:12]+'. Приватные данные и журнал остаются в '+str(home))

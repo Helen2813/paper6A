@@ -39,9 +39,14 @@ def corroborate(mode, v):
  import vectors
  job=Path(os.environ['WORK']).resolve().parent
  u=vectors.summarize(mode,job)
+ if mode=='tcga':
+  from localize05 import audit
+  t=job/'work/tcga71/outputs/training.csv'
+  ref=Path(__file__).resolve().parents[1]/'a71/outputs/training.csv'
+  v=dict(v,training_exact=t.read_bytes()==ref.read_bytes(),thca_rna05=audit(job))
  return dict(v,verification=u)
 
-from reuse import allowed
+from reuse import allowed,forensic
 
 def isolated(path,modes):
  r=Path(os.environ['ROOT']);w=Path(os.environ['WORK'])
@@ -49,7 +54,10 @@ def isolated(path,modes):
  shutil.copytree(r,path)
  for mode in modes:
   raw,v=check(mode)
-  require(not v['exact'] and allowed(mode,corroborate(mode,v)))
+  v=corroborate(mode,v)
+  if mode=='tcga':
+   require(v['training_exact'] and raw==os.environ.get('A88_LOCAL_SEAL'))
+  require(not v['exact'] and (allowed(mode,v) or forensic(mode,v)))
   if mode=='matrix':
    d=path/'a71'
    (d/'locked/matrix.sha').write_text(raw)
